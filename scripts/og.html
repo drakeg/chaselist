@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- Source for public/og.png (1200x630). Run `npm ci`, then screenshot this page at 1200x630. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  @font-face { font-family: 'Public Sans'; font-weight: 400; src: url(../node_modules/@fontsource/public-sans/files/public-sans-latin-400-normal.woff2); }
+  @font-face { font-family: 'Public Sans'; font-weight: 600; src: url(../node_modules/@fontsource/public-sans/files/public-sans-latin-600-normal.woff2); }
+  @font-face { font-family: 'Public Sans'; font-weight: 800; src: url(../node_modules/@fontsource/public-sans/files/public-sans-latin-800-normal.woff2); }
+  @font-face { font-family: 'Courier Prime'; font-weight: 400; src: url(../node_modules/@fontsource/courier-prime/files/courier-prime-latin-400-normal.woff2); }
+  :root { --paper:#FFFFFF; --ink:#14213D; --muted:#556070; --red:#C3202F; --red-tint:#FBEDEE; --stamp:#2E3A8C; --ok:#1F6B3A; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; background: var(--paper); color: var(--ink); font-family: 'Public Sans', sans-serif; -webkit-font-smoothing: antialiased; }
+  .page { position: absolute; inset: 32px; border: 2px solid var(--red); display: grid; grid-template-columns: 1fr 430px; }
+  .left { padding: 44px 44px 36px; display: flex; flex-direction: column; border-right: 1px solid var(--red); }
+  .mark { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 30px; letter-spacing: -0.01em; }
+  h1 { margin-top: auto; font-weight: 800; font-size: 72px; line-height: 1.02; letter-spacing: -0.025em; }
+  .sub { margin-top: 22px; font-size: 26px; line-height: 1.35; color: var(--muted); max-width: 30ch; }
+  .foot { margin-top: auto; padding-top: 22px; border-top: 1px solid var(--red); display: flex; justify-content: space-between; font-size: 18px; color: var(--muted); }
+  .foot b { color: var(--ink); font-weight: 600; }
+  .lbl { color: var(--red); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  .right { position: relative; display: flex; flex-direction: column; }
+  .head { display: grid; grid-template-columns: 1fr auto; border-bottom: 2px solid var(--red); }
+  .head > div { padding: 18px 22px; }
+  .head .yr { border-left: 1px solid var(--red); text-align: center; }
+  .head .yr b { display: block; font-size: 30px; font-weight: 800; line-height: 1; margin-top: 4px; }
+  .title { font-size: 20px; font-weight: 600; margin-top: 4px; }
+  .who { padding: 14px 22px; border-bottom: 1px solid var(--red); font-size: 17px; }
+  .typed { font-family: 'Courier Prime', monospace; font-size: 20px; }
+  ol { list-style: none; }
+  li { display: grid; grid-template-columns: 34px 1fr 30px; align-items: center; padding: 0 22px; height: 58px; border-bottom: 1px solid var(--red); font-size: 18px; }
+  li .n { color: var(--red); font-weight: 600; font-size: 15px; }
+  .box { width: 24px; height: 24px; border: 2px solid var(--ink); position: relative; }
+  .box.on::after { content: ''; position: absolute; left: 6px; top: 1px; width: 7px; height: 13px; border: solid var(--ok); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+  li .typed { font-size: 15px; color: var(--muted); margin-left: 6px; }
+  li.wait { background: var(--red-tint); }
+  li.wait .typed { display: block; margin: 2px 0 0; color: var(--red); font-size: 15px; line-height: 1.1; }
+  .stamp { position: absolute; right: 26px; bottom: 30px; transform: rotate(-8deg); border: 4px solid var(--stamp); color: var(--stamp); padding: 6px 16px 4px; font-weight: 800; font-size: 34px; letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+  .stamp small { display: block; font-family: 'Courier Prime', monospace; font-weight: 400; font-size: 15px; letter-spacing: .04em; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="page">
+    <div class="left">
+      <div class="mark">
+        <svg width="40" height="40" viewBox="0 0 32 32" fill="none"><rect x="3" y="7" width="20" height="20" stroke="#C3202F" stroke-width="2.5"/><path d="M8 16.5l5 5L29 4" stroke="#14213D" stroke-width="3.5" stroke-linecap="square"/></svg>
+        ChaseList
+      </div>
+      <h1>Stop chasing client documents.</h1>
+      <p class="sub">One checklist link per client. Reminders until every document is in.</p>
+      <div class="foot"><span>For solo tax preparers and small firms</span><b>Flat monthly price</b></div>
+    </div>
+    <div class="right">
+      <div class="head">
+        <div><span class="lbl">Form CL-1</span><div class="title">Client document checklist</div></div>
+        <div class="yr"><span class="lbl">Tax year</span><b>2026</b></div>
+      </div>
+      <div class="who"><span class="lbl">a</span>&nbsp; Client &nbsp;<span class="typed">Dana M.</span></div>
+      <ol>
+        <li><span class="n">1</span><span>W-2 <span class="typed">Jan 28</span></span><span class="box on"></span></li>
+        <li><span class="n">2</span><span>1099-NEC (2) <span class="typed">Jan 28</span></span><span class="box on"></span></li>
+        <li><span class="n">3</span><span>Driver's license <span class="typed">Jan 28</span></span><span class="box on"></span></li>
+        <li><span class="n">4</span><span>1098 mortgage interest <span class="typed">Feb 3</span></span><span class="box on"></span></li>
+        <li class="wait"><span class="n">5</span><span>Prior-year return <span class="typed">Reminder Fri 10:00 AM</span></span><span class="box"></span></li>
+      </ol>
+      <div class="stamp">Received<small>4 of 5</small></div>
+    </div>
+  </div>
+</body>
+</html>
