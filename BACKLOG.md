@@ -4,11 +4,6 @@ Unscheduled work, roughly in priority order within each group. Pull items into S
 
 ## Landing page
 
-- Regenerate `public/og.png` in the tax-form design
-- Vercel Web Analytics for visit counts
-- Store `utm_source` / `utm_campaign` with each lead
-- Privacy page and a removal-request address
-- A/B test the headline (needs analytics first)
 - Short screen recording of the checklist flow once a prototype exists
 
 ## Product MVP (after the go/no-go gate)
