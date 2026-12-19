@@ -30,4 +30,8 @@ alter table public.removal_requests enable row level security;
 create policy "anon can insert removal requests" on public.removal_requests
   for insert to anon with check (handled_at is null);
 
-grant insert on public.page_views, public.removal_requests to anon;
+-- anon gets column-level INSERT only, matching leads. Nothing else.
+grant insert (medium, campaign, variant) on public.leads to anon;
+revoke all on public.page_views, public.removal_requests from anon, authenticated;
+grant insert (path, source, medium, campaign, variant) on public.page_views to anon;
+grant insert (email) on public.removal_requests to anon;

@@ -23,8 +23,8 @@ export function leadSource(position, utm = UTM.source) {
 export async function saveLead({ email, source, tier = null }) {
   const full = { email, tier, source: leadSource(source), medium: UTM.medium, campaign: UTM.campaign, variant: VARIANT }
   let res = await insert('leads', full)
-  // Safety net: if the database rejects the extra fields, keep the signup anyway.
-  if (!res.ok && res.status === 400) res = await insert('leads', { email, source, tier })
+  // Safety net: if the database rejects the extra fields (bad value or missing grant), keep the signup anyway.
+  if (!res.ok && res.status >= 400 && res.status < 500) res = await insert('leads', { email, source, tier })
   if (!res.ok) throw new Error(`Lead insert failed: ${res.status}`)
 }
 
