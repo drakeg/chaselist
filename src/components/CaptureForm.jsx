@@ -4,9 +4,9 @@ import { saveLead } from '../lib/supabase'
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 export const SUCCESS =
-  "You're on the founding list. You'll get one email from us when early access opens — with your 25 free client checklists already attached to your account. Nothing else lands in your inbox before then."
+  "You're on the founding list. We'll send one email when early access opens, and your 25 free client checklists will already be on your account. Nothing else comes before then."
 
-export default function CaptureForm({ source, tier = null, inputRef, autoFocus = false, align = 'left' }) {
+export default function CaptureForm({ source, tier = null, inputRef, autoFocus = false }) {
   const id = useId()
   const [email, setEmail] = useState('')
   const [hp, setHp] = useState('')
@@ -17,7 +17,7 @@ export default function CaptureForm({ source, tier = null, inputRef, autoFocus =
     e.preventDefault()
     const value = email.trim()
     if (!EMAIL_RE.test(value)) {
-      setError('Please enter a valid email address.')
+      setError('Enter an email address like you@yourfirm.com.')
       return
     }
     setError('')
@@ -29,20 +29,20 @@ export default function CaptureForm({ source, tier = null, inputRef, autoFocus =
       setStatus('done')
     } catch {
       setStatus('error')
-      setError('Something went wrong. Please try again.')
+      setError("We couldn't save your email. Check your connection and try again.")
     }
   }
 
   if (status === 'done') {
     return (
-      <div className={`capture capture--done capture--${align}`} role="status" aria-live="polite">
+      <div className="capture capture--done" role="status" aria-live="polite">
         <p className="success">{SUCCESS}</p>
       </div>
     )
   }
 
   return (
-    <form className={`capture capture--${align}`} onSubmit={onSubmit} noValidate>
+    <form className="capture" onSubmit={onSubmit} noValidate>
       <div className="capture__row">
         <label htmlFor={`${id}-email`} className="sr-only">Work email</label>
         <input
@@ -59,18 +59,18 @@ export default function CaptureForm({ source, tier = null, inputRef, autoFocus =
           autoFocus={autoFocus}
           required
         />
-        {/* honeypot — hidden from people, tempting to bots */}
+        {/* honeypot: hidden from people, tempting to bots */}
         <div className="hp" aria-hidden="true">
           <label htmlFor={`${id}-company`}>Company website</label>
           <input id={`${id}-company`} name="company_website" type="text" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} />
         </div>
-        <button className="btn btn--primary" type="submit" disabled={status === 'sending'}>
+        <button className="btn" type="submit" disabled={status === 'sending'}>
           Get early access
         </button>
       </div>
       {error && <p className="capture__error" role="alert">{error}</p>}
       <p className="capture__note small" id={`${id}-note`}>
-        One launch email. No spam, no list-selling — we know whose inbox this is.
+        One email when early access opens. We never sell or share your address.
       </p>
     </form>
   )

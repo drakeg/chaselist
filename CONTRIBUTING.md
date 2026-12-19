@@ -1,0 +1,22 @@
+# Contributing
+
+Issues and pull requests are welcome. The project is open source under the MIT license.
+
+## Workflow
+
+1. Branch from `main` with a short prefix: `feat/`, `fix/`, `design/`, `docs/`, `chore/`.
+2. Make one focused change per PR.
+3. Run `npm run lint` and `npm run build`. Both must pass.
+4. Check the page at desktop and phone widths (`npm run preview -- --host` lets you open it from a phone on your LAN).
+5. Open a PR against `main` describing what changed and why, with screenshots for any visual change.
+6. Vercel builds a preview for every PR. Merging to `main` deploys production.
+
+Branch protection on `main` is respected: no direct pushes, no force pushes.
+
+## Commit messages
+
+Short imperative subject (`Add UTM capture to leads`), body if the why isn't obvious.
+
+## Updating docs
+
+If your PR finishes a sprint item, tick it in SPRINTS.md. If it ships something visible, add a line to RELEASES.md under "Unreleased".
