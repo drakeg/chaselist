@@ -16,10 +16,10 @@ Goal: a page we're not embarrassed to send people to, and numbers we can trust.
 
 - [x] Visual refresh: tax-form design, copy rewritten without stock phrasing (PR for this sprint)
 - [x] Project docs: SPRINTS, BACKLOG, AGENTS, CONTRIBUTING, RELEASES, README badges
-- [ ] Regenerate `public/og.png` in the new design
-- [ ] Add privacy-friendly page-view counting (Vercel Web Analytics) so conversion rate is measurable
-- [ ] Add `utm_source` capture to `leads.source` so each channel can be compared
-- [ ] Saved SQL for daily signups by source and tier
+- [x] Regenerate `public/og.png` in the new design
+- [x] Add privacy-friendly page-view counting (Vercel Web Analytics) so conversion rate is measurable
+- [x] Add `utm_source` capture to `leads.source` so each channel can be compared
+- [x] Saved SQL for daily signups by source and tier
 - [ ] Privacy page: what we store (email only), how to be removed
 
 Done when: analytics shows visits, a test signup appears in `leads` with its UTM source, and the new OG image renders in a link preview.
