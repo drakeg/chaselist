@@ -70,7 +70,7 @@ export default function CaptureForm({ source, tier = null, inputRef, autoFocus =
       </div>
       {error && <p className="capture__error" role="alert">{error}</p>}
       <p className="capture__note small" id={`${id}-note`}>
-        One email when early access opens. We never sell or share your address.
+        One email when early access opens. We never sell or share your address. <a href="/privacy">Privacy</a>
       </p>
     </form>
   )

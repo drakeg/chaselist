@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import CaptureForm from './components/CaptureForm'
+import { recordView } from './lib/supabase'
+import { VARIANT } from './lib/track'
 import { Logo, X } from './components/Icons'
+
+// Headline A/B test. Variant is stored on each lead and page view; see supabase/queries.
+const HEADLINES = {
+  a: 'Stop chasing client documents.',
+  b: 'Get every client document in without writing another reminder.',
+}
 
 const PAINS = [
   'You\'ve sent the same "just checking in on those W-2s" email five times this week.',
@@ -106,6 +114,7 @@ function TierDialog({ tier, onClose }) {
 export default function App() {
   const heroInput = useRef(null)
   const [tier, setTier] = useState(null)
+  useEffect(() => { recordView('/') }, [])
 
   function goToHeroForm(e) {
     e.preventDefault()
@@ -131,7 +140,7 @@ export default function App() {
         <section id="top" className="hero">
           <div className="wrap hero__grid">
             <div className="hero__copy">
-              <h1>Stop chasing client documents.</h1>
+              <h1 data-variant={VARIANT}>{HEADLINES[VARIANT]}</h1>
               <p className="lead">Send each client one checklist link. ChaseList reminds them until every document is in, so you can get back to the returns.</p>
               <CaptureForm source="hero" inputRef={heroInput} />
               <p className="small muted hero__who">For solo tax preparers and firms with up to 9 staff. Opening before the 2027 filing season.</p>
@@ -244,7 +253,7 @@ export default function App() {
       <footer className="footer">
         <div className="wrap footer__inner small">
           <span className="wordmark wordmark--sm"><Logo size={18} /><span>ChaseList</span></span>
-          <span>© 2026 ChaseList. <a href="https://github.com/drakeg/chaselist">Source on GitHub</a></span>
+          <span>© 2026 ChaseList. <a href="/privacy">Privacy</a> · <a href="https://github.com/drakeg/chaselist">Source on GitHub</a></span>
         </div>
       </footer>
 

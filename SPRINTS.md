@@ -2,7 +2,7 @@
 
 ChaseList is in validation. The landing page is live, and the next job is to get qualified traffic to it and decide, on numbers, whether to build the product. Product sprints (3 onward) only start if Sprint 2 ends in a "go".
 
-Sprints are one week. Each ends with a deploy to production and a short update: what shipped, signup numbers, PR links, blockers, next priority.
+Sprints are one week and carry a lot of work. The loop is: build a large batch, deploy a preview, test, fix, build the next batch. A sprint can pull items from the next sprint or BACKLOG.md as soon as its own list is done. Each sprint ends with a production deploy and a short update: what shipped, signup numbers, PR links, blockers, next priority.
 
 ## Sprint 0: landing page (done, Dec 2026)
 
@@ -20,9 +20,10 @@ Goal: a page we're not embarrassed to send people to, and numbers we can trust.
 - [x] Add privacy-friendly page-view counting (Vercel Web Analytics) so conversion rate is measurable
 - [x] Add `utm_source` capture to `leads.source` so each channel can be compared
 - [x] Saved SQL for daily signups by source and tier
-- [ ] Privacy page: what we store (email only), how to be removed
+- [x] Privacy page at /privacy: what we store, what we don't, removal-request form
+- [x] Pulled forward: utm_medium and utm_campaign on leads, headline A/B test (variant on leads and page views), anonymous page-view counts in Supabase, saved SQL for conversion by channel and variant
 
-Done when: analytics shows visits, a test signup appears in `leads` with its UTM source, and the new OG image renders in a link preview.
+Done when: analytics shows visits, `page_views` fills in, a test signup appears in `leads` with its UTM source, and the new OG image renders in a link preview.
 
 ## Sprint 2: drive traffic and decide (Dec 26 to Jan 16)
 

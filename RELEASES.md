@@ -4,6 +4,12 @@ Production is whatever is on `main`, deployed by Vercel to https://chaselist-eig
 
 ## Unreleased
 
+- Privacy page at /privacy with a removal-request form, linked from every signup form and the footer
+- Headline A/B test: half of visitors see "Get every client document in without writing another reminder."; the variant is stored on each lead and page view
+- Leads now also store utm_medium and utm_campaign
+- Anonymous page-view counts (one row per browser session, no IP or user agent) in Supabase `page_views`
+- Saved SQL: conversion by channel and headline, open removal requests
+
 - Redesigned the landing page as a tax form: white paper, red form rules, navy ink, Public Sans with Courier Prime for filled-in values, and an animated Received stamp in the hero checklist
 - Rewrote page copy in plainer language and removed em dashes and stock phrasing
 - Replaced the illustrated hero with a working example checklist and the benefit cards with a ruled list
