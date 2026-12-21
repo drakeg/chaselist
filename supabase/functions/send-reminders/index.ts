@@ -1,12 +1,12 @@
 // Emails clients about missing checklist items, sent with Resend.
 // Ships switched OFF: does nothing unless RESEND_API_KEY is set and REMINDERS_ENABLED=true.
-// Called by pg_cron (see migration 20261221000100) with the x-cron-secret header.
+// Called by pg_cron (see migration 20261221000100) with the x-cron-secret header,
+// checked against the Vault secret chaselist_cron_secret via check_cron_secret().
 //
 // Secrets (Supabase dashboard > Edge Functions > Secrets):
 //   RESEND_API_KEY     Resend API key
 //   REMINDERS_ENABLED  "true" to send
 //   REMINDER_FROM      e.g. "ChaseList <reminders@yourdomain.com>" (domain verified in Resend)
-//   CRON_SECRET        must match vault secret chaselist_cron_secret
 //   APP_URL            optional, defaults to https://chaselist-eight.vercel.app
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -31,12 +31,12 @@ function emailBody(firm: string, client: string, missing: string[]) {
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('POST only', { status: 405 })
-  if (!env('CRON_SECRET') || req.headers.get('x-cron-secret') !== env('CRON_SECRET')) return new Response('forbidden', { status: 403 })
+  const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } })
+  const { data: okSecret } = await db.rpc('check_cron_secret', { s: req.headers.get('x-cron-secret') })
+  if (okSecret !== true) return new Response('forbidden', { status: 403 })
   if (env('REMINDERS_ENABLED') !== 'true' || !env('RESEND_API_KEY')) {
     return Response.json({ skipped: true, reason: 'Reminders are switched off (set RESEND_API_KEY and REMINDERS_ENABLED=true).' })
   }
-
-  const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } })
   const from = env('REMINDER_FROM') || 'ChaseList <onboarding@resend.dev>'
 
   // Firms that want reminders, are enabled, and whose owner isn't disabled.

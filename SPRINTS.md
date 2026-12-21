@@ -59,10 +59,11 @@ Goal: a real account a preparer can sign up for, with an admin view of who signe
 - [x] Admin at /admin: users and firms (list, search, disable), signup and traffic stats by channel and headline, removal requests (mark handled, delete data), founding list (view, CSV export)
 - [x] RLS on every table; admin checked server-side
 - [x] Privacy page updated for accounts
-- [ ] Apply migrations `20261221000000_accounts_firms_admin` and `20261221000100_reminder_schedule` (needs Greg's OK)
+- [x] Applied migrations `accounts_firms_admin`, `reminder_schedule` and `tighten_function_grants` (Dec 21)
 - [ ] Supabase Auth settings: Site URL `https://chaselist-eight.vercel.app`, redirect URLs `/app`, `/reset`, `/app/account`; email confirmation on
 - [ ] Create the admin account at /setup right after deploy
-- [ ] Deploy the Edge Function; set `CRON_SECRET` and the matching vault secret; add `RESEND_API_KEY`, `REMINDER_FROM` and `REMINDERS_ENABLED=true` when email is ready
+- [x] Deployed `send-reminders` and stored the Vault secret `chaselist_cron_secret` (tested: right secret runs, wrong secret gets 403)
+- [ ] Email: add `RESEND_API_KEY`, `REMINDER_FROM` and `REMINDERS_ENABLED=true` when email is ready
 - [ ] After merge: extract the auth and admin pieces into a reusable starter for PitchKit, Lost Plates and the other apps
 
 Done when: a new preparer can sign up, confirm, add a client with a checklist, and Greg sees the registration with its channel in /admin/stats.
