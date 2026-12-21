@@ -1,10 +1,12 @@
-// Supabase REST inserts with the publishable (client-safe) key. Row-level security
-// allows anonymous INSERT only on `leads`, `page_views` and `removal_requests`;
-// nobody can read, update or delete from the site.
+// Supabase client with the publishable (browser-safe) key. Every table has RLS;
+// see supabase/migrations. Never put a service-role key in this repo.
+import { createClient } from '@supabase/supabase-js'
 import { UTM, VARIANT } from './track'
 
 const URL = import.meta.env.VITE_SUPABASE_URL || 'https://ztzyrsmkdqqxrdmguzco.supabase.co'
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_t9DELN9lEhMv3LbuG5MwZQ_5o1_PyvO'
+
+export const sb = createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
 
 function insert(table, row, opts = {}) {
   return fetch(`${URL}/rest/v1/${table}`, {
@@ -15,17 +17,9 @@ function insert(table, row, opts = {}) {
   })
 }
 
-// leads.source is "<form position>" or "<form position>:<utm_source>", e.g. "hero:reddit".
-export function leadSource(position, utm = UTM.source) {
-  return utm ? `${position}:${utm}` : position
-}
-
-export async function saveLead({ email, source, tier = null }) {
-  const full = { email, tier, source: leadSource(source), medium: UTM.medium, campaign: UTM.campaign, variant: VARIANT }
-  let res = await insert('leads', full)
-  // Safety net: if the database rejects the extra fields (bad value or missing grant), keep the signup anyway.
-  if (!res.ok && res.status >= 400 && res.status < 500) res = await insert('leads', { email, source, tier })
-  if (!res.ok) throw new Error(`Lead insert failed: ${res.status}`)
+// Attribution sent with sign-up. The database trigger copies it into `registrations`.
+export function signupMeta(extra = {}) {
+  return { utm_source: UTM.source, utm_medium: UTM.medium, utm_campaign: UTM.campaign, variant: VARIANT, ...extra }
 }
 
 // One row per browser session, so conversion can be read per channel and headline.
@@ -42,4 +36,11 @@ export function recordView(path = window.location.pathname) {
 export async function saveRemovalRequest(email) {
   const res = await insert('removal_requests', { email })
   if (!res.ok) throw new Error(`Removal request failed: ${res.status}`)
+}
+
+// supabase-js returns { data, error }; throw so callers can use try/catch.
+export async function q(promise) {
+  const { data, error } = await promise
+  if (error) throw error
+  return data
 }

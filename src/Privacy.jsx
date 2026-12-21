@@ -5,17 +5,19 @@ import { recordView, saveRemovalRequest } from './lib/supabase'
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 const STORED = [
-  ['Your email address', 'Only if you join the founding list. We use it to send one email when early access opens.'],
-  ['Which form you used and the plan you picked', 'For example "pricing, Solo". It tells us which part of the page and which price is working.'],
+  ['Your account', 'Your email address, a hashed password (handled by our auth provider, Supabase), your firm name and your name.'],
+  ['Your clients and checklists', 'The client names, emails and checklist items you enter. We use client emails only to send the reminders you turn on.'],
+  ['The plan you picked', 'If you chose Solo or Firm before signing up. It tells us which price is working.'],
+  ['Earlier founding-list signups', 'If you joined the founding list before accounts opened, we still have that email. Ask below and we delete it.'],
   ['Where you came from', 'The utm_source, utm_medium and utm_campaign tags in the link you followed, if it had any. No other referrer data.'],
   ['Which headline you saw', 'We test two headlines. Your browser keeps a one-letter note (a or b) so you see the same one each visit.'],
-  ['When you signed up', 'A date and time.'],
+  ['When you signed up and last signed in', 'Dates and times.'],
 ]
 
 const NOT_STORED = [
   'Your IP address, location, device or browser details',
   'Cookies or cross-site tracking. Page counts come from Vercel Web Analytics, which is cookieless and only reports totals, and from one anonymous row per visit in our own database.',
-  'Anything you type that you don\'t submit',
+  'Anything you type that you don\'t save',
 ]
 
 function RemovalForm() {
@@ -40,7 +42,7 @@ function RemovalForm() {
   }
 
   if (status === 'done') {
-    return <p className="success" role="status">Request received. We'll delete that address from the founding list within 7 days.</p>
+    return <p className="success" role="status">Request received. We'll delete that address and any account that uses it within 7 days.</p>
   }
 
   return (
@@ -75,7 +77,7 @@ export default function Privacy() {
               <p className="small muted">Last updated December 19, 2026</p>
             </div>
             <div className="row__body prose">
-              <p>ChaseList is not open yet. This page covers the founding-list signup on this site. We'll publish a full policy for the product itself before anyone uploads a client document.</p>
+              <p>This page covers ChaseList accounts and the earlier founding list. We'll publish a full policy for client document uploads before that feature opens.</p>
 
               <h2>What we store</h2>
               <dl className="faq">
