@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import CaptureForm from './components/CaptureForm'
+import { useEffect } from 'react'
 import { recordView } from './lib/supabase'
 import { VARIANT } from './lib/track'
-import { Logo, X } from './components/Icons'
+import { useAuth } from './lib/auth'
+import { Link } from './lib/router'
+import { Logo } from './components/Icons'
 
-// Headline A/B test. Variant is stored on each lead and page view; see supabase/queries.
+// Headline A/B test. Variant is stored on each registration and page view; see /admin/stats.
 const HEADLINES = {
   a: 'Stop chasing client documents.',
   b: 'Get every client document in without writing another reminder.',
@@ -46,7 +47,7 @@ const TIERS = [
 ]
 
 const FAQ = [
-  ['Is ChaseList available yet?', 'Not yet. This page is collecting a founding list. When early access opens, before the 2027 filing season, you get one email and your first 25 client checklists free. Nothing is charged until you pick a plan.'],
+  ['Can I start now?', 'Yes. Create an account, add your clients and build their checklists today. The client upload link opens before the 2027 filing season. Your first 25 client checklists are free, and nothing is charged until you pick a plan.'],
   ['Is it secure enough for tax documents?', 'Files are encrypted in transit and at rest, each client gets a unique link, and documents export to your own Google Drive. We are building to the FTC Safeguards Rule obligations that tax preparers carry.'],
   ['Will my clients actually use it?', 'They don\'t create an account, set a password or install an app. They tap a link, photograph the W-2, and the item checks off.'],
   ['How is this different from TaxDome or Canopy?', 'Those are full suites with CRM, billing, e-signatures and workflows, priced and set up to match. ChaseList only collects documents. You keep your tax software and your files.'],
@@ -90,37 +91,21 @@ function ChecklistForm() {
   )
 }
 
-function TierDialog({ tier, onClose }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    const d = ref.current
-    if (tier && d && !d.open) d.showModal()
-    if (!tier && d?.open) d.close()
-  }, [tier])
+// Sign-up and sign-in buttons. Signed-in visitors go straight to their dashboard.
+function AuthCtas({ plan, dark = false }) {
+  const { session } = useAuth()
+  if (session) return <div className="ctas"><Link to="/app" className="btn">Go to your dashboard</Link></div>
   return (
-    <dialog ref={ref} className="dialog" onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose() }} aria-labelledby="dialog-title">
-      {tier && (
-        <div className="dialog__body">
-          <button className="dialog__close" onClick={onClose} aria-label="Close"><X /></button>
-          <h3 id="dialog-title">Join the founding list for {tier.name}</h3>
-          <p className="small muted">{tier.name} will be ${tier.price} a month. Joining the list costs nothing today.</p>
-          <CaptureForm key={tier.name} source="pricing" tier={tier.name} autoFocus />
-        </div>
-      )}
-    </dialog>
+    <div className="ctas">
+      <Link to={plan ? `/signup?plan=${plan}` : '/signup'} className="btn">Create account</Link>
+      <Link to="/login" className={`btn btn--ghost${dark ? ' btn--on-dark' : ''}`}>Sign in</Link>
+    </div>
   )
 }
 
 export default function App() {
-  const heroInput = useRef(null)
-  const [tier, setTier] = useState(null)
+  const { session } = useAuth()
   useEffect(() => { recordView('/') }, [])
-
-  function goToHeroForm(e) {
-    e.preventDefault()
-    document.getElementById('top')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-    setTimeout(() => heroInput.current?.focus({ preventScroll: true }), 350)
-  }
 
   return (
     <>
@@ -132,7 +117,9 @@ export default function App() {
             <a href="#pricing">Pricing</a>
             <a href="#faq">Questions</a>
           </nav>
-          <a href="#top" className="btn btn--nav" onClick={goToHeroForm}>Get early access</a>
+          {session
+            ? <Link to="/app" className="btn btn--nav">Dashboard</Link>
+            : <><Link to="/login" className="nav__signin">Sign in</Link><Link to="/signup" className="btn btn--nav">Create account</Link></>}
         </div>
       </header>
 
@@ -142,8 +129,8 @@ export default function App() {
             <div className="hero__copy">
               <h1 data-variant={VARIANT}>{HEADLINES[VARIANT]}</h1>
               <p className="lead">Send each client one checklist link. ChaseList reminds them until every document is in, so you can get back to the returns.</p>
-              <CaptureForm source="hero" inputRef={heroInput} />
-              <p className="small muted hero__who">For solo tax preparers and firms with up to 9 staff. Opening before the 2027 filing season.</p>
+              <AuthCtas />
+              <p className="small muted hero__who">For solo tax preparers and firms with up to 9 staff. Your first 25 client checklists are free. No card required.</p>
             </div>
             <ChecklistForm />
           </div>
@@ -224,10 +211,10 @@ export default function App() {
                   <p className="tier__price"><span className="tier__dollar">$</span>{t.price}<span className="tier__per">a month</span></p>
                   <p className="muted">{t.best}</p>
                   <ul className="tier__list">{t.items.map((it) => <li key={it}>{it}</li>)}</ul>
-                  <button className={`btn${t.name === 'Solo' ? '' : ' btn--ghost'}`} onClick={() => setTier(t)}>Join the list for {t.name}</button>
+                  <Link to={`/signup?plan=${t.name}`} className={`btn${t.name === 'Solo' ? '' : ' btn--ghost'}`}>Start with {t.name}</Link>
                 </article>
               ))}
-              <p className="small muted tiers__note">Choosing a plan adds you to the founding list for it. Nothing is charged today.</p>
+              <p className="small muted tiers__note">Your first 25 client checklists are free on either plan. Nothing is charged until you choose to pay.</p>
             </div>
           </div>
         </section>
@@ -244,8 +231,8 @@ export default function App() {
         <section className="final" aria-labelledby="final-h">
           <div className="wrap final__inner">
             <h2 id="final-h">Get every document in before the deadline without writing another reminder.</h2>
-            <p className="lead">Founding members get early access before filing season and 25 client checklists free. No card required.</p>
-            <CaptureForm source="final-cta" />
+            <p className="lead">Set up your firm this afternoon. Your first 25 client checklists are free. No card required.</p>
+            <AuthCtas dark />
           </div>
         </section>
       </main>
@@ -253,11 +240,9 @@ export default function App() {
       <footer className="footer">
         <div className="wrap footer__inner small">
           <span className="wordmark wordmark--sm"><Logo size={18} /><span>ChaseList</span></span>
-          <span>© 2026 ChaseList. <a href="/privacy">Privacy</a> · <a href="https://github.com/drakeg/chaselist">Source on GitHub</a></span>
+          <span>© 2026 ChaseList. <Link to="/privacy">Privacy</Link> · <a href="https://github.com/drakeg/chaselist">Source on GitHub</a></span>
         </div>
       </footer>
-
-      <TierDialog tier={tier} onClose={() => setTier(null)} />
     </>
   )
 }

@@ -4,6 +4,11 @@ Production is whatever is on `main`, deployed by Vercel to https://chaselist-eig
 
 ## Unreleased
 
+- Accounts replace the early-access list: Create account and Sign in on the front page; email and password sign-up with email confirmation, password reset and sign out (Supabase Auth); UTM and headline variant recorded per registration
+- Firm app at /app: clients, per-client checklists from templates, firm profile, account settings
+- Reminder emails (Edge Function `send-reminders`, Resend, hourly), switched off until the Resend key is set
+- Admin at /admin: users and firms with disable, signup and traffic stats, removal requests with delete, founding-list view and CSV export
+- First-run /setup page for the first admin
 - Privacy page at /privacy with a removal-request form, linked from every signup form and the footer
 - Headline A/B test: half of visitors see "Get every client document in without writing another reminder."; the variant is stored on each lead and page view
 - Leads now also store utm_medium and utm_campaign

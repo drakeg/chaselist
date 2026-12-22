@@ -1,6 +1,6 @@
 # Sprints
 
-ChaseList is in validation. The landing page is live, and the next job is to get qualified traffic to it and decide, on numbers, whether to build the product. Product sprints (3 onward) only start if Sprint 2 ends in a "go".
+ChaseList is now being built as the real product. On Dec 20, 2026 we dropped the early-access approach: the founding-list form is gone, and visitors create an account instead. Sprint 2's traffic plan still runs, but it now measures registrations, not founding-list signups.
 
 Sprints are one week and carry a lot of work. The loop is: build a large batch, deploy a preview, test, fix, build the next batch. A sprint can pull items from the next sprint or BACKLOG.md as soon as its own list is done. Each sprint ends with a production deploy and a short update: what shipped, signup numbers, PR links, blockers, next priority.
 
@@ -33,27 +33,48 @@ Three weeks, because holiday traffic is slow. Goal: enough visits from real tax 
 - [ ] Email or DM 20 solo preparers directly with a short note and the link
 - [ ] Optional small paid test: $100 to $150 of search ads on "client document portal for tax preparers" and similar terms
 - [ ] Book 5 short calls with signups; ask how they chase documents today and what they pay
-- [ ] Weekly numbers in the sprint update: visits, signups, conversion, Solo vs Firm picks
+- [ ] Weekly numbers in the sprint update: visits, registrations, conversion, Solo vs Firm picks (all in /admin/stats)
 
 ### Go/no-go gate (Jan 16)
 
 Go if all of these hold:
 
 - At least 300 visits from target channels
-- Signup rate of 8% or better from those visits, or at least 40 signups in total
-- At least 10 signups chose a tier (shows price acceptance)
+- Registration rate of 8% or better from those visits, or at least 40 registrations in total
+- At least 10 registrations chose a plan (shows price acceptance)
 - At least 3 of 5 calls describe chasing documents as a weekly problem they'd pay to remove
 
 No-go: write a one-paragraph post-mortem in RELEASES.md, archive the repo, move on.
 Unclear: one more traffic week with changed headline or price, then decide.
 
-## Sprint 3 onward: MVP (only on "go")
+## Sprint 3: product shell (Dec 20 to Dec 27)
 
-Target: one paying firm using it before the April 15 deadline. Rough order, each about one week:
+Goal: a real account a preparer can sign up for, with an admin view of who signed up and from where. One PR.
 
-1. **Accounts and checklists.** Preparer sign-up (first-run admin setup page, no token), client records, checklist templates for 1040, Schedule C, S-corp.
-2. **Client upload link.** Unique per-client link, no login, phone camera upload, files encrypted at rest in Supabase Storage.
-3. **Reminders.** Scheduled email reminders that stop when the list completes; dashboard with complete, stuck and never opened.
-4. **Billing and export.** Stripe subscriptions at $49 and $149, Google Drive export, invite the founding list.
+- [x] Front page keeps the tax-form design; early-access forms replaced by Create account and Sign in; UTM and headline variant recorded on registration (`registrations` table, written by the signup trigger)
+- [x] Supabase Auth: email and password, email confirmation, password reset, sign out; routes /signup, /login, /reset, /app with route protection
+- [x] First-run /setup page creates the first admin (no token)
+- [x] Firm app: firm profile (firm name, owner, reply-to, reminder schedule), account settings (change email, change password), clients and per-client checklists from 1040, Schedule C, S-corp and monthly-books templates
+- [x] Reminder emails: `send-reminders` Edge Function with Resend, run hourly by pg_cron; ships switched off until the Resend key is set
+- [x] Admin at /admin: users and firms (list, search, disable), signup and traffic stats by channel and headline, removal requests (mark handled, delete data), founding list (view, CSV export)
+- [x] RLS on every table; admin checked server-side
+- [x] Privacy page updated for accounts
+- [x] Applied migrations `accounts_firms_admin`, `reminder_schedule` and `tighten_function_grants` (Dec 21)
+- [ ] Supabase Auth settings: Site URL `https://chaselist-eight.vercel.app`, redirect URLs `/app`, `/reset`, `/app/account`; email confirmation on
+- [ ] Create the admin account at /setup right after deploy
+- [x] Deployed `send-reminders` and stored the Vault secret `chaselist_cron_secret` (tested: right secret runs, wrong secret gets 403)
+- [ ] Email: add `RESEND_API_KEY`, `REMINDER_FROM` and `REMINDERS_ENABLED=true` when email is ready
+- [ ] After merge: extract the auth and admin pieces into a reusable starter for PitchKit, Lost Plates and the other apps
 
-Details for these live in BACKLOG.md until the gate passes.
+Done when: a new preparer can sign up, confirm, add a client with a checklist, and Greg sees the registration with its channel in /admin/stats.
+
+## Sprint 4: client upload link and billing (next)
+
+- Unique per-client link with no login; phone camera upload; files encrypted at rest in Supabase Storage; items check off on upload
+- Reminder emails carry the upload link
+- Stripe subscriptions at $49 and $149; enforce 25 free checklists
+- Invite the founding list (`leads`) by email
+
+## Gate outcome
+
+Go/no-go now decides whether to keep building past Sprint 4, not whether to start. Accounts, checklists and reminders shipped in Sprint 3; upload links and billing are Sprint 4.
