@@ -10,11 +10,11 @@ import App from './App.jsx'
 import Privacy from './Privacy.jsx'
 import { AuthProvider } from './lib/auth'
 import { usePath } from './lib/router'
-import { Signup, Login, Reset, Setup, RequireAuth } from './auth/AuthPages'
+import { Confirm, Signup, Login, Reset, Setup, RequireAuth } from './auth/AuthPages'
 import FirmApp from './app/FirmApp'
 import Admin from './admin/Admin'
 
-const TITLES = { '/privacy': 'Privacy', '/signup': 'Create account', '/login': 'Sign in', '/reset': 'Reset password', '/setup': 'Setup' }
+const TITLES = { '/privacy': 'Privacy', '/signup': 'Create account', '/login': 'Sign in', '/reset': 'Reset password', '/confirm': 'Confirm email', '/setup': 'Setup' }
 
 function Routes() {
   const path = usePath()
@@ -24,6 +24,7 @@ function Routes() {
   if (path === '/signup') return <Signup />
   if (path === '/login') return <Login />
   if (path === '/reset') return <Reset />
+  if (path === '/confirm') return <Confirm />
   if (path === '/setup') return <Setup />
   if (path === '/app' || path.startsWith('/app/')) return <RequireAuth><FirmApp path={path} /></RequireAuth>
   if (path === '/admin' || path.startsWith('/admin/')) return <RequireAuth><Admin path={path} /></RequireAuth>

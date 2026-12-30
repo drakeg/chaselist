@@ -6,7 +6,7 @@ Issues and pull requests are welcome. The project is open source under the MIT l
 
 1. Branch from `main` with a short prefix: `feat/`, `fix/`, `design/`, `docs/`, `chore/`.
 2. Batch related work. A PR can cover several sprint items; list each one in the description.
-3. Run `npm run lint` and `npm run build`. Both must pass.
+3. Run `npm run lint`, `npm run build` and `npm test`. All must pass.
 4. Check the page at desktop and phone widths (`npm run preview -- --host` lets you open it from a phone on your LAN).
 5. Open a PR against `main` describing what changed and why, with screenshots for any visual change.
 6. Vercel builds a preview for every PR. Merging to `main` deploys production.

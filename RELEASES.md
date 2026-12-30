@@ -4,6 +4,9 @@ Production is whatever is on `main`, deployed by Vercel to https://chaselist-eig
 
 ## Unreleased
 
+- **Accounts no longer use Supabase Auth.** Sign-up, sign-in, sessions, email links and password resets are built into ChaseList and run on any PostgreSQL 15+. Existing accounts keep their password and sign in once more. Needs `DATABASE_URL` on the server; see "Deploying" in README.md.
+- Changing your email now asks for your password, and changing your password signs out other devices
+- The closed founding list no longer accepts new rows from the site
 - Accounts replace the early-access list: Create account and Sign in on the front page; email and password sign-up with email confirmation, password reset and sign out (Supabase Auth); UTM and headline variant recorded per registration
 - Firm app at /app: clients, per-client checklists from templates, firm profile, account settings
 - Reminder emails (Edge Function `send-reminders`, Resend, hourly), switched off until the Resend key is set
