@@ -6,9 +6,14 @@ Unscheduled work, roughly in priority order within each group. Pull items into S
 
 - Short screen recording of the checklist flow once a prototype exists
 
+## Hosting independence
+
+- Move reminder emails from the Supabase Edge Function and pg_cron into `server/`, over SMTP
+- Deploy with real SMTP; test backup and restore
+
 ## Product MVP (after the go/no-go gate)
 
-- Preparer accounts with Supabase Auth; first-run admin setup page with email and password when no admin exists
+- Preparer accounts; first-run admin setup page with email and password when no admin exists
 - Client records: name, email, phone, return type
 - Checklist templates: 1040, Schedule C, S-corp (1120-S), 1099 contractor, monthly bookkeeping
 - Editable checklists per client

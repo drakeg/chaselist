@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { recordView } from './lib/supabase'
+import { recordView } from './lib/client'
 import { VARIANT } from './lib/track'
 import { useAuth } from './lib/auth'
 import { Link } from './lib/router'
@@ -93,8 +93,8 @@ function ChecklistForm() {
 
 // Sign-up and sign-in buttons. Signed-in visitors go straight to their dashboard.
 function AuthCtas({ plan, dark = false }) {
-  const { session } = useAuth()
-  if (session) return <div className="ctas"><Link to="/app" className="btn">Go to your dashboard</Link></div>
+  const { user } = useAuth()
+  if (user) return <div className="ctas"><Link to="/app" className="btn">Go to your dashboard</Link></div>
   return (
     <div className="ctas">
       <Link to={plan ? `/signup?plan=${plan}` : '/signup'} className="btn">Create account</Link>
@@ -104,7 +104,7 @@ function AuthCtas({ plan, dark = false }) {
 }
 
 export default function App() {
-  const { session } = useAuth()
+  const { user } = useAuth()
   useEffect(() => { recordView('/') }, [])
 
   return (
@@ -117,7 +117,7 @@ export default function App() {
             <a href="#pricing">Pricing</a>
             <a href="#faq">Questions</a>
           </nav>
-          {session
+          {user
             ? <Link to="/app" className="btn btn--nav">Dashboard</Link>
             : <><Link to="/login" className="nav__signin">Sign in</Link><Link to="/signup" className="btn btn--nav">Create account</Link></>}
         </div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { sb, q } from '../lib/supabase'
+import { api, q } from '../lib/client'
 import { useAuth } from '../lib/auth'
 import { Shell } from '../app/FirmApp'
 import { FormError } from '../auth/AuthPages'
@@ -16,13 +16,13 @@ function Users() {
   const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
   const load = useCallback(async (text = '') => {
-    try { setRows(await q(sb.rpc('admin_users', { q: text }))) } catch { setError('Couldn\'t load users.') }
+    try { setRows(await q(api.rpc('admin_users', { q: text }))) } catch { setError('Couldn\'t load users.') }
   }, [])
   useEffect(() => { load() }, [load])
 
   async function setDisabled(r, disabled) {
     if (!window.confirm(`${disabled ? 'Disable' : 'Re-enable'} ${r.email}${r.firm_name ? ` (${r.firm_name})` : ''}?`)) return
-    try { await q(sb.rpc('admin_set_disabled', { target: r.user_id, disabled })); load(query) } catch (e) { setError(e.message) }
+    try { await q(api.rpc('admin_set_disabled', { target: r.user_id, disabled })); load(query) } catch (e) { setError(e.message) }
   }
 
   return (
@@ -63,7 +63,7 @@ function Users() {
 function Stats() {
   const [days, setDays] = useState(30)
   const [rows, setRows] = useState(null)
-  useEffect(() => { sb.rpc('admin_stats', { days }).then(({ data }) => setRows(data || [])) }, [days])
+  useEffect(() => { api.rpc('admin_stats', { days }).then(({ data }) => setRows(data || [])) }, [days])
   const total = (rows || []).reduce((a, r) => ({ v: a.v + Number(r.views), r: a.r + Number(r.registrations) }), { v: 0, r: 0 })
   const byVariant = ['a', 'b'].map((v) => {
     const rs = (rows || []).filter((r) => r.variant === v)
@@ -110,7 +110,7 @@ function Stats() {
 function Removals() {
   const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
-  const load = useCallback(() => sb.from('removal_requests').select('*').order('created_at', { ascending: false }).then(({ data }) => setRows(data || [])), [])
+  const load = useCallback(() => api.from('removal_requests').select('*').order('created_at', { ascending: false }).then(({ data }) => setRows(data || [])), [])
   useEffect(() => { load() }, [load])
 
   async function handle(r, deleteData) {
@@ -118,7 +118,7 @@ function Removals() {
       ? `Delete all data for ${r.email}? This removes their founding-list rows and, if they have an account, the account and all its clients. It can't be undone.`
       : `Mark the request from ${r.email} handled without deleting anything?`
     if (!window.confirm(msg)) return
-    try { await q(sb.rpc('admin_handle_removal', { request_id: r.id, delete_data: deleteData })); load() } catch (e) { setError(e.message) }
+    try { await q(api.rpc('admin_handle_removal', { request_id: r.id, delete_data: deleteData })); load() } catch (e) { setError(e.message) }
   }
 
   return (
@@ -155,7 +155,7 @@ function csvCell(v) {
 
 function Founding() {
   const [rows, setRows] = useState(null)
-  useEffect(() => { sb.from('leads').select('*').order('created_at', { ascending: false }).then(({ data }) => setRows(data || [])) }, [])
+  useEffect(() => { api.from('leads').select('*').order('created_at', { ascending: false }).then(({ data }) => setRows(data || [])) }, [])
   function exportCsv() {
     const cols = ['created_at', 'email', 'tier', 'source', 'medium', 'campaign', 'variant']
     const text = [cols.join(','), ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(','))].join('\n')

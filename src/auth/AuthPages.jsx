@@ -1,20 +1,22 @@
 import { useEffect, useId, useState } from 'react'
 import { Logo } from '../components/Icons'
-import { sb, signupMeta } from '../lib/supabase'
+import { api, auth, signupMeta } from '../lib/client'
 import { useAuth } from '../lib/auth'
 import { Link, navigate, param } from '../lib/router'
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 const MIN_PW = 8
-const origin = () => window.location.origin
+// One-time tokens arrive after the "#", as in /reset#token=abc.
+const hashToken = () => new URLSearchParams(window.location.hash.slice(1)).get('token')
 
 // Only allow in-site redirects after sign-in.
 function nextPath() {
   const n = param('next')
-  return n && n.startsWith('/') && !n.startsWith('//') ? n : '/app'
+  return n && /^\/(?![/\\])/.test(n) ? n : '/app'
 }
 
 export function AuthLayout({ title, intro, children, foot }) {
+  const { serverError } = useAuth()
   return (
     <div className="auth">
       <header className="auth__head">
@@ -23,8 +25,9 @@ export function AuthLayout({ title, intro, children, foot }) {
       <main className="auth__main">
         <div className="auth__card">
           <h1>{title}</h1>
-          {intro && <p className="muted">{intro}</p>}
-          {children}
+          {serverError
+            ? <FormError>{serverError.code === 'no_database' ? serverError.message : 'The server isn\'t responding. Try again in a minute.'}</FormError>
+            : <>{intro && <p className="muted">{intro}</p>}{children}</>}
         </div>
         {foot && <p className="auth__foot small">{foot}</p>}
       </main>
@@ -48,16 +51,11 @@ export function FormError({ children }) {
   return children ? <p className="form-error" role="alert">{children}</p> : null
 }
 
-// Supabase error messages are fine for developers; preparers get plain ones.
-function friendly(err) {
-  const m = (err?.message || '').toLowerCase()
-  if (m.includes('invalid login')) return 'That email and password don\'t match an account.'
-  if (m.includes('email not confirmed')) return 'Confirm your email first. Check your inbox for the link we sent.'
-  if (m.includes('already registered')) return 'An account already uses that email. Sign in or reset your password.'
-  if (m.includes('banned')) return 'This account is disabled. Email support if you think that\'s a mistake.'
-  if (m.includes('rate limit') || m.includes('too many')) return 'Too many tries. Wait a minute and try again.'
-  if (m.includes('password')) return err.message
-  return 'Something went wrong. Check your connection and try again.'
+// The server's messages for these codes are written for people. Anything else gets a plain one.
+const READABLE = new Set(['bad_email', 'weak_password', 'email_taken', 'setup_done', 'bad_login', 'disabled', 'unconfirmed',
+  'rate_limited', 'bad_token', 'no_mail', 'no_database', 'wrong_password', 'signed_out'])
+export function friendly(err) {
+  return READABLE.has(err?.code) ? err.message : 'Something went wrong. Check your connection and try again.'
 }
 
 function SignupForm({ setupAdmin = false }) {
@@ -78,22 +76,20 @@ function SignupForm({ setupAdmin = false }) {
     if (Object.keys(v).length) return
     setError('')
     setStatus('sending')
-    const { error: err } = await sb.auth.signUp({
-      email: f.email.trim().toLowerCase(),
-      password: f.password,
-      options: {
-        emailRedirectTo: `${origin()}/app`,
-        data: signupMeta({ firm_name: f.firm.trim(), owner_name: f.name.trim(), plan, ...(setupAdmin ? { setup_admin: 'true' } : {}) }),
-      },
+    const { data, error: err } = await auth.signUp({
+      email: f.email.trim().toLowerCase(), password: f.password, setup: setupAdmin,
+      meta: signupMeta({ firm_name: f.firm.trim(), owner_name: f.name.trim(), plan }),
     })
     if (err) { setStatus('idle'); setError(friendly(err)); return }
+    // Without email set up on the server, the account is ready straight away.
+    if (data.user) { navigate(setupAdmin ? '/admin' : '/app', { replace: true }); return }
     setStatus('done')
   }
 
   if (status === 'done') {
     return (
       <div className="success" role="status">
-        <p><b>Check your email.</b> We sent a confirmation link to {f.email.trim()}. Open it on this device to finish setting up {f.firm.trim()}.</p>
+        <p><b>Check your email.</b> We sent a confirmation link to {f.email.trim()}. Open it to finish setting up {f.firm.trim()}.</p>
       </div>
     )
   }
@@ -126,12 +122,12 @@ export function Signup() {
 export function Setup() {
   const [state, setState] = useState('checking')
   useEffect(() => {
-    sb.rpc('admin_exists').then(({ data, error }) => setState(error ? 'error' : data ? 'taken' : 'open'))
+    api.rpc('admin_exists').then(({ data, error }) => setState(error ? 'error' : data ? 'taken' : 'open'))
   }, [])
   return (
     <AuthLayout title="Set up ChaseList" intro="Create the first admin account. This page closes once an admin exists.">
       {state === 'checking' && <p className="muted">Checking…</p>}
-      {state === 'error' && <FormError>Setup can't reach the database. Has the migration been applied?</FormError>}
+      {state === 'error' && <FormError>Setup can't reach the database. Check DATABASE_URL and the server log.</FormError>}
       {state === 'taken' && <p>Setup is already done. <Link to="/login">Sign in</Link>.</p>}
       {state === 'open' && <SignupForm setupAdmin />}
     </AuthLayout>
@@ -139,30 +135,37 @@ export function Setup() {
 }
 
 export function Login() {
-  const { session } = useAuth()
+  const { user } = useAuth()
   const [f, setF] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [status, setStatus] = useState('idle')
   const [resent, setResent] = useState(false)
+  const [unconfirmed, setUnconfirmed] = useState(false)
 
-  useEffect(() => { if (session) navigate(nextPath(), { replace: true }) }, [session])
+  useEffect(() => { if (user) navigate(nextPath(), { replace: true }) }, [user])
+
+  // Fresh install: show admin setup before normal sign-in.
+  useEffect(() => {
+    api.rpc('admin_exists').then(({ data }) => { if (data === false) navigate('/setup', { replace: true }) })
+  }, [])
 
   async function onSubmit(e) {
     e.preventDefault()
     if (!EMAIL_RE.test(f.email.trim()) || !f.password) { setError('Enter your email and password.'); return }
     setStatus('sending')
     setError('')
-    const { error: err } = await sb.auth.signInWithPassword({ email: f.email.trim().toLowerCase(), password: f.password })
+    const { error: err } = await auth.signIn(f.email.trim().toLowerCase(), f.password)
     setStatus('idle')
+    setUnconfirmed(err?.code === 'unconfirmed')
     if (err) setError(friendly(err))
   }
 
   async function resend() {
-    await sb.auth.resend({ type: 'signup', email: f.email.trim().toLowerCase(), options: { emailRedirectTo: `${origin()}/app` } })
-    setResent(true)
+    const { error: err } = await auth.resend(f.email.trim().toLowerCase())
+    if (err) setError(friendly(err))
+    else setResent(true)
   }
 
-  const unconfirmed = error.startsWith('Confirm your email')
   return (
     <AuthLayout title="Sign in" foot={<>New to ChaseList? <Link to="/signup">Create an account</Link></>}>
       <form className="form" onSubmit={onSubmit} noValidate>
@@ -179,20 +182,21 @@ export function Login() {
 }
 
 export function Reset() {
-  const { recovery, setRecovery, session } = useAuth()
+  const { mail } = useAuth()
+  // The emailed link carries a one-time token.
+  const [token, setToken] = useState(hashToken)
+  useEffect(() => { if (token) window.history.replaceState(null, '', '/reset') }, [token])
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [error, setError] = useState('')
   const [status, setStatus] = useState('idle')
-  // The emailed link lands here with a recovery session.
-  const choosing = recovery || (session && window.location.hash.includes('type=recovery'))
 
   async function request(e) {
     e.preventDefault()
     if (!EMAIL_RE.test(email.trim())) { setError('Enter the email you signed up with.'); return }
     setStatus('sending')
     setError('')
-    const { error: err } = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${origin()}/reset` })
+    const { error: err } = await auth.forgot(email.trim().toLowerCase())
     if (err) { setStatus('idle'); setError(friendly(err)); return }
     setStatus('done')
   }
@@ -201,13 +205,17 @@ export function Reset() {
     e.preventDefault()
     if (pw.length < MIN_PW) { setError(`Use at least ${MIN_PW} characters.`); return }
     setStatus('sending')
-    const { error: err } = await sb.auth.updateUser({ password: pw })
-    if (err) { setStatus('idle'); setError(friendly(err)); return }
-    setRecovery(false)
+    const { error: err } = await auth.reset(token, pw)
+    if (err) {
+      setStatus('idle')
+      setError(friendly(err))
+      if (err.code === 'bad_token') setToken(null)
+      return
+    }
     navigate('/app', { replace: true })
   }
 
-  if (choosing) {
+  if (token) {
     return (
       <AuthLayout title="Choose a new password">
         <form className="form" onSubmit={choose} noValidate>
@@ -220,8 +228,9 @@ export function Reset() {
   }
   return (
     <AuthLayout title="Reset your password" intro="We'll email you a link to choose a new one." foot={<Link to="/login">Back to sign in</Link>}>
-      {status === 'done'
-        ? <p className="success" role="status">If an account uses {email.trim()}, a reset link is on its way.</p>
+      {!mail
+        ? <><FormError>{error}</FormError><p>This site can't send email yet, so a password can't be reset here. Contact support.</p></>
+        : status === 'done' ? <p className="success" role="status">If an account uses {email.trim()}, a reset link is on its way.</p>
         : (
           <form className="form" onSubmit={request} noValidate>
             <Field label="Email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -233,12 +242,33 @@ export function Reset() {
   )
 }
 
+// Lands here from a confirmation email. A button press, not the page load, uses the
+// token, because mail scanners open links too.
+export function Confirm() {
+  const [token] = useState(() => hashToken())
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { window.history.replaceState(null, '', '/confirm') }, [])
+  async function go() {
+    setBusy(true)
+    const { error: err } = await auth.confirm(token)
+    if (err) { setBusy(false); setError(friendly(err)); return }
+    navigate('/app', { replace: true })
+  }
+  return (
+    <AuthLayout title="Confirm your email" foot={<Link to="/login">Back to sign in</Link>}>
+      <FormError>{error || (token ? '' : 'This link is incomplete. Open it again from the email.')}</FormError>
+      {token && !error && <button className="btn btn--block" onClick={go} disabled={busy}>Confirm and sign in</button>}
+    </AuthLayout>
+  )
+}
+
 // Route guard: send signed-out visitors to /login and back afterwards.
 export function RequireAuth({ children }) {
-  const { session, loading } = useAuth()
+  const { user, loading } = useAuth()
   useEffect(() => {
-    if (session === null) navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`, { replace: true })
-  }, [session])
-  if (loading || !session) return <p className="loading muted">Loading…</p>
+    if (!loading && !user) navigate(`/login?next=${encodeURIComponent(window.location.pathname)}`, { replace: true })
+  }, [loading, user])
+  if (loading || !user) return <p className="loading muted">Loading…</p>
   return children
 }

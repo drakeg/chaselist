@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Logo } from '../components/Icons'
-import { sb, q } from '../lib/supabase'
+import { api, auth, q } from '../lib/client'
 import { useAuth } from '../lib/auth'
 import { Link, navigate } from '../lib/router'
-import { Field, FormError } from '../auth/AuthPages'
+import { Field, FormError, friendly } from '../auth/AuthPages'
 
 // Checklist templates. Labels match the landing page's examples.
 export const TEMPLATES = {
@@ -20,7 +20,7 @@ function useFirm() {
   const { user } = useAuth()
   const [firm, setFirm] = useState(undefined)
   const reload = useCallback(async () => {
-    setFirm(await q(sb.from('firms').select('*').eq('owner_id', user.id).maybeSingle()))
+    setFirm(await q(api.from('firms').select('*').eq('owner_id', user.id).maybeSingle()))
   }, [user.id])
   useEffect(() => { reload().catch(() => setFirm(null)) }, [reload])
   return [firm, reload]
@@ -67,7 +67,15 @@ function Clients({ firm }) {
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
-    setClients(await q(sb.from('clients').select('id, name, email, return_type, last_reminded_at, checklist_items(received_at)').order('created_at', { ascending: false })))
+    const list = await q(api.from('clients').select('id, name, email, return_type, last_reminded_at').order('created_at', { ascending: false }))
+    const items = {}
+    // In groups, because one request returns 1,000 rows at most.
+    const ids = list.map((c) => c.id)
+    const groups = Array.from({ length: Math.ceil(ids.length / 40) }, (_, i) => ids.slice(i * 40, i * 40 + 40))
+    for (const rows of await Promise.all(groups.map((g) => q(api.from('checklist_items').select('client_id, received_at').in('client_id', g))))) {
+      for (const it of rows) (items[it.client_id] ??= []).push(it)
+    }
+    setClients(list.map((c) => ({ ...c, checklist_items: items[c.id] || [] })))
   }, [])
   useEffect(() => { load().catch(() => setClients([])) }, [load])
 
@@ -77,9 +85,9 @@ function Clients({ firm }) {
     setBusy(true)
     setError('')
     try {
-      const c = await q(sb.from('clients').insert({ firm_id: firm.id, name: f.name.trim(), email: f.email.trim().toLowerCase() || null, return_type: f.template === 'Blank' ? '' : f.template }).select('id').single())
+      const c = await q(api.from('clients').insert({ firm_id: firm.id, name: f.name.trim(), email: f.email.trim().toLowerCase() || null, return_type: f.template === 'Blank' ? '' : f.template }).select('id').single())
       const labels = TEMPLATES[f.template]
-      if (labels.length) await q(sb.from('checklist_items').insert(labels.map((label, i) => ({ firm_id: firm.id, client_id: c.id, label, position: i }))))
+      if (labels.length) await q(api.from('checklist_items').insert(labels.map((label, i) => ({ firm_id: firm.id, client_id: c.id, label, position: i }))))
       navigate(`/app/clients/${c.id}`)
     } catch (err) {
       setError(err.message?.includes('email') ? 'That client email doesn\'t look right.' : 'Couldn\'t add the client. Try again.')
@@ -139,9 +147,9 @@ function ClientDetail({ id, firm }) {
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
-    const client = await q(sb.from('clients').select('*').eq('id', id).maybeSingle())
+    const client = await q(api.from('clients').select('*').eq('id', id).maybeSingle())
     setC(client)
-    if (client) setItems(await q(sb.from('checklist_items').select('*').eq('client_id', id).order('position').order('created_at')))
+    if (client) setItems(await q(api.from('checklist_items').select('*').eq('client_id', id).order('position').order('created_at')))
   }, [id])
   useEffect(() => { load().catch(() => setC(null)) }, [load])
 
@@ -149,26 +157,26 @@ function ClientDetail({ id, firm }) {
     setError('')
     try { await fn(); await load() } catch { setError('That change didn\'t save. Try again.') }
   }
-  const toggle = (it) => run(() => q(sb.from('checklist_items').update({ received_at: it.received_at ? null : new Date().toISOString() }).eq('id', it.id)))
-  const remove = (it) => run(() => q(sb.from('checklist_items').delete().eq('id', it.id)))
+  const toggle = (it) => run(() => q(api.from('checklist_items').update({ received_at: it.received_at ? null : new Date().toISOString() }).eq('id', it.id)))
+  const remove = (it) => run(() => q(api.from('checklist_items').delete().eq('id', it.id)))
   function addItem(e) {
     e.preventDefault()
     if (!label.trim()) return
     run(async () => {
-      await q(sb.from('checklist_items').insert({ firm_id: firm.id, client_id: id, label: label.trim(), position: items.length }))
+      await q(api.from('checklist_items').insert({ firm_id: firm.id, client_id: id, label: label.trim(), position: items.length }))
       setLabel('')
     })
   }
   function save(e) {
     e.preventDefault()
     run(async () => {
-      await q(sb.from('clients').update({ name: edit.name.trim(), email: edit.email.trim().toLowerCase() || null, return_type: edit.return_type.trim() }).eq('id', id))
+      await q(api.from('clients').update({ name: edit.name.trim(), email: edit.email.trim().toLowerCase() || null, return_type: edit.return_type.trim() }).eq('id', id))
       setEdit(null)
     })
   }
   async function del() {
     if (!window.confirm(`Delete ${c.name} and their checklist? This can't be undone.`)) return
-    await q(sb.from('clients').delete().eq('id', id))
+    await q(api.from('clients').delete().eq('id', id))
     navigate('/app')
   }
 
@@ -237,7 +245,12 @@ function FirmSettings({ firm, reload }) {
   const [error, setError] = useState('')
   const [log, setLog] = useState([])
   useEffect(() => {
-    sb.from('reminder_log').select('sent_at, items, status, clients(name)').order('sent_at', { ascending: false }).limit(20).then(({ data }) => setLog(data || []))
+    async function load() {
+      const rows = await q(api.from('reminder_log').select('client_id, sent_at, items, status').order('sent_at', { ascending: false }).limit(20))
+      const names = rows.length ? await q(api.from('clients').select('id, name').in('id', [...new Set(rows.map((r) => r.client_id))])) : []
+      setLog(rows.map((r) => ({ ...r, clients: names.find((c) => c.id === r.client_id) })))
+    }
+    load().catch(() => {})
   }, [])
 
   async function save(e) {
@@ -246,7 +259,7 @@ function FirmSettings({ firm, reload }) {
     setError('')
     if (!f.name.trim()) { setError('Enter your firm name.'); return }
     try {
-      await q(sb.from('firms').update({ ...f, name: f.name.trim(), owner_name: f.owner_name.trim(), reply_to: f.reply_to.trim().toLowerCase() || null, reminder_every_days: Number(f.reminder_every_days) }).eq('id', firm.id))
+      await q(api.from('firms').update({ ...f, name: f.name.trim(), owner_name: f.owner_name.trim(), reply_to: f.reply_to.trim().toLowerCase() || null, reminder_every_days: Number(f.reminder_every_days) }).eq('id', firm.id))
       await reload()
       setMsg('Saved.')
     } catch { setError('Couldn\'t save. Check the reply-to email and try again.') }
@@ -283,23 +296,22 @@ function FirmSettings({ firm, reload }) {
 function Account() {
   const { user } = useAuth()
   const [email, setEmail] = useState(user.email)
+  const [emailPw, setEmailPw] = useState('')
   const [pw, setPw] = useState({ current: '', next: '' })
   const [msg, setMsg] = useState({})
 
   async function changeEmail(e) {
     e.preventDefault()
-    const { error } = await sb.auth.updateUser({ email: email.trim().toLowerCase() }, { emailRedirectTo: `${window.location.origin}/app/account` })
-    setMsg({ email: error ? 'Couldn\'t change your email. Try again.' : 'Check both inboxes. The change finishes when you confirm the link.' })
+    const { data, error } = await auth.changeEmail(email.trim().toLowerCase(), emailPw)
+    if (!error) setEmailPw('')
+    setMsg({ email: error ? friendly(error) : data.confirm ? 'Check your new inbox. The change finishes when you confirm the link.' : 'Email changed.' })
   }
   async function changePw(e) {
     e.preventDefault()
     if (pw.next.length < 8) { setMsg({ pw: 'Use at least 8 characters.' }); return }
-    // Re-check the current password before changing it.
-    const { error: bad } = await sb.auth.signInWithPassword({ email: user.email, password: pw.current })
-    if (bad) { setMsg({ pw: 'Your current password isn\'t right.' }); return }
-    const { error } = await sb.auth.updateUser({ password: pw.next })
-    setPw({ current: '', next: '' })
-    setMsg({ pw: error ? 'Couldn\'t change your password. Try again.' : 'Password changed.' })
+    const { error } = await auth.changePassword(pw.current, pw.next)
+    if (!error) setPw({ current: '', next: '' })
+    setMsg({ pw: error ? friendly(error) : 'Password changed. Other devices are signed out.' })
   }
 
   return (
@@ -308,6 +320,7 @@ function Account() {
       <form className="form form--narrow" onSubmit={changeEmail} noValidate>
         <h2>Email</h2>
         <Field label="Sign-in email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field label="Your password" type="password" autoComplete="current-password" value={emailPw} onChange={(e) => setEmailPw(e.target.value)} />
         {msg.email && <p className="small" role="status">{msg.email}</p>}
         <button className="btn btn--ghost" type="submit" disabled={email.trim().toLowerCase() === user.email}>Change email</button>
       </form>

@@ -1,35 +1,34 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { sb } from './supabase'
+import { api, auth } from './client'
 
 const AuthCtx = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(undefined) // undefined = still loading
-  const [profile, setProfile] = useState(undefined) // undefined = loading, null = none
-  const [recovery, setRecovery] = useState(false)
+  const [user, setUser] = useState(undefined) // undefined = still loading
+  const [loaded, setLoaded] = useState(null) // { uid, profile } once fetched for that user
+  const [server, setServer] = useState({ mail: false, error: null })
 
-  const loadProfile = useCallback(async (s) => {
-    if (!s) { setProfile(null); return }
-    setProfile((p) => (p && p.id === s.user.id ? p : undefined))
-    const { data } = await sb.from('profiles').select('id, email, is_admin, disabled_at').eq('id', s.user.id).maybeSingle()
-    setProfile(data ?? null)
+  const load = useCallback(async (u) => {
+    if (!u) { setLoaded(null); return }
+    const { data } = await api.from('profiles').select('id, email, is_admin, disabled_at').eq('id', u.id).maybeSingle()
+    setLoaded({ uid: u.id, profile: data ?? null })
   }, [])
 
   useEffect(() => {
-    sb.auth.getSession().then(({ data }) => { setSession(data.session); loadProfile(data.session) })
-    const { data: sub } = sb.auth.onAuthStateChange((event, s) => {
-      if (event === 'PASSWORD_RECOVERY') setRecovery(true)
-      setSession(s)
-      // Defer: supabase-js warns against awaiting queries inside this callback.
-      setTimeout(() => loadProfile(s), 0)
-    })
-    return () => sub.subscription.unsubscribe()
-  }, [loadProfile])
+    const change = (u) => { setUser(u); load(u) }
+    const stop = auth.onChange(change)
+    auth.session().then(({ data, error }) => { setServer({ mail: data?.mail ?? false, error }); change(data?.user ?? null) })
+    return stop
+  }, [load])
 
+  const ready = !user || loaded?.uid === user.id
   const value = {
-    session, user: session?.user ?? null, profile, recovery, setRecovery,
-    loading: session === undefined || (!!session && profile === undefined),
-    signOut: () => sb.auth.signOut(),
+    user: user ?? null,
+    profile: user && ready ? loaded.profile : null,
+    loading: user === undefined || !ready,
+    mail: server.mail, // can this site send email?
+    serverError: server.error,
+    signOut: () => auth.signOut(),
   }
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }

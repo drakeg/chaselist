@@ -60,7 +60,8 @@ Goal: a real account a preparer can sign up for, with an admin view of who signe
 - [x] RLS on every table; admin checked server-side
 - [x] Privacy page updated for accounts
 - [x] Applied migrations `accounts_firms_admin`, `reminder_schedule` and `tighten_function_grants` (Dec 21)
-- [ ] Supabase Auth settings: Site URL `https://chaselist-eight.vercel.app`, redirect URLs `/app`, `/reset`, `/app/account`; email confirmation on
+- [x] Replaced Supabase Auth with ChaseList's own authentication (Dec 30)
+- [ ] Set `DATABASE_URL` in Vercel; optional `SMTP_URL`, `MAIL_FROM`, `APP_URL`
 - [ ] Create the admin account at /setup right after deploy
 - [x] Deployed `send-reminders` and stored the Vault secret `chaselist_cron_secret` (tested: right secret runs, wrong secret gets 403)
 - [ ] Email: add `RESEND_API_KEY`, `REMINDER_FROM` and `REMINDERS_ENABLED=true` when email is ready

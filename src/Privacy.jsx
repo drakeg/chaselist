@@ -1,11 +1,11 @@
 import { useEffect, useId, useState } from 'react'
 import { Logo } from './components/Icons'
-import { recordView, saveRemovalRequest } from './lib/supabase'
+import { recordView, saveRemovalRequest } from './lib/client'
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 const STORED = [
-  ['Your account', 'Your email address, a hashed password (handled by our auth provider, Supabase), your firm name and your name.'],
+  ['Your account', 'Your email address, a hashed password, your firm name and your name.'],
   ['Your clients and checklists', 'The client names, emails and checklist items you enter. We use client emails only to send the reminders you turn on.'],
   ['The plan you picked', 'If you chose Solo or Firm before signing up. It tells us which price is working.'],
   ['Earlier founding-list signups', 'If you joined the founding list before accounts opened, we still have that email. Ask below and we delete it.'],
