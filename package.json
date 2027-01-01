@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "start": "node server/index.js",
+    "start": "node jobs/start.js",
     "reset-link": "node server/reset-link.js",
     "test": "node --test --test-concurrency=1 \"server/**/*.test.js\""
   },

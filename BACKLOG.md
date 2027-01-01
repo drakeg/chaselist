@@ -8,7 +8,6 @@ Unscheduled work, roughly in priority order within each group. Pull items into S
 
 ## Hosting independence
 
-- Move reminder emails from the Supabase Edge Function and pg_cron into `server/`, over SMTP
 - Deploy with real SMTP; test backup and restore
 
 ## Product MVP (after the go/no-go gate)
@@ -19,7 +18,7 @@ Unscheduled work, roughly in priority order within each group. Pull items into S
 - Editable checklists per client
 - Per-client upload link with an unguessable token, no client login
 - Mobile camera capture and file upload, size and type limits
-- Files encrypted at rest in Supabase Storage, signed URLs for download
+- Files encrypted at rest in S3-compatible storage, signed URLs for download
 - Reminder schedules (email first, SMS later) that stop when every item is in
 - Dashboard: complete, stuck, never opened, last activity
 - Stripe subscriptions: Solo $49 (150 active checklists), Firm $149 (unlimited)

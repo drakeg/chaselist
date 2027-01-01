@@ -1,4 +1,4 @@
--- Visits, signups and conversion by channel and headline variant. Run in the Supabase SQL editor.
+-- Visits, signups and conversion by channel and headline variant..
 with v as (
   select coalesce(source, 'direct') as channel, coalesce(variant, '-') as variant, count(*) as visits
   from public.page_views where path = '/' group by 1, 2

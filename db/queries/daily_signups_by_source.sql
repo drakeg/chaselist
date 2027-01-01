@@ -1,4 +1,4 @@
--- Daily signups by channel (utm_source), form position and tier. Run in the Supabase SQL editor.
+-- Daily signups by channel (utm_source), form position and tier..
 select
   date_trunc('day', created_at at time zone 'America/New_York')::date as day,
   coalesce(nullif(split_part(source, ':', 2), ''), 'direct') as channel,

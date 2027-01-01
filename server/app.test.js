@@ -1,8 +1,7 @@
 // End to end against a real database. Needs TEST_DATABASE_URL, a disposable one: it gets wiped.
 import assert from 'node:assert/strict'
-import { readFile, readdir } from 'node:fs/promises'
 import { after, test } from 'node:test'
-import bcrypt from 'bcryptjs'
+import nodemailer from 'nodemailer'
 import pg from 'pg'
 import config from '../server.config.js'
 import { createApi } from './api.js'
@@ -11,7 +10,7 @@ import { closePool } from './db.js'
 const URL_ = process.env.TEST_DATABASE_URL
 const skip = URL_ ? false : 'TEST_DATABASE_URL is not set'
 process.env.DATABASE_URL = URL_
-for (const k of ['SMTP_URL', 'APP_URL', 'VERCEL_ENV']) delete process.env[k]
+for (const k of ['SMTP_URL', 'APP_URL', 'VERCEL_ENV', 'CRON_SECRET']) delete process.env[k]
 const admin = new pg.Pool({ connectionString: URL_, max: 1 })
 const sql = (q, p) => admin.query(q, p)
 const handle = createApi(config)
@@ -28,11 +27,11 @@ function browser() {
 }
 const wipe = async () => {
   await closePool()
-  await sql('drop schema if exists app_auth cascade; drop schema if exists auth cascade; drop schema public cascade; create schema public')
+  await sql('drop schema if exists app_auth cascade; drop schema public cascade; create schema public')
 }
 after(async () => { await closePool(); await admin.end() })
 
-// The rules both kinds of database have to meet.
+// The rules every install has to meet.
 async function checkApp(boss) {
   const amy = browser(), bob = browser()
   const a = await amy('auth/signup', { email: 'amy@example.com', password: PW, meta: { firm_name: 'Weaver CPA', owner_name: 'Amy', plan: 'Solo', utm_source: 'reddit', variant: 'b' } })
@@ -83,18 +82,62 @@ test('new install on plain PostgreSQL', { skip }, async () => {
   await checkApp(boss)
 })
 
-test('the existing Supabase database converts with accounts, passwords and clients intact', { skip }, async () => {
+test('reminders: only what is due, once each, and retried when the mail server is down', { skip }, async () => {
   await wipe()
-  const dir = 'db/tests/legacy/'
-  await sql(await readFile(`${dir}supabase-stub.sql`, 'utf8'))
-  for (const f of (await readdir(dir)).filter((x) => /^\d/.test(x)).sort()) await sql(await readFile(dir + f, 'utf8'))
-  await sql(`insert into auth.users (email, encrypted_password, email_confirmed_at, raw_user_meta_data) values ('Boss@example.com', $1, now(), '{"setup_admin":"true","firm_name":"Old firm"}')`, [await bcrypt.hash(PW, 10)])
-  await sql("insert into public.clients (firm_id, name) select id, 'Old client' from public.firms")
-  const boss = browser()
-  assert.equal((await boss('auth/login', { email: 'boss@example.com', password: PW })).status, 200)
-  assert.deepEqual((await boss('db', { table: 'clients', op: 'select', select: 'name' })).data, [{ name: 'Old client' }])
-  assert.equal((await boss('db', { table: 'leads', op: 'select' })).status, 200)
-  const left = await sql("select count(*)::int n from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated')")
-  assert.equal(left.rows[0].n, 0, 'the old public API is closed')
-  await checkApp(boss)
+  const { sendReminders } = await import('../jobs/reminders.js')
+  const { GET } = await import('../api/reminders.js')
+  const mails = []
+  let fail = null
+  nodemailer.createTransport = () => ({ sendMail: async (m) => { if (fail) throw Object.assign(new Error('x'), fail); await new Promise((r) => { setTimeout(r, 20) }); mails.push(m) } })
+  const amy = browser()
+  await amy('auth/signup', { email: 'amy@example.com', password: PW, setup: true, meta: { firm_name: 'Weaver & Co' } })
+  const firm = (await amy('db', { table: 'firms', op: 'select' })).data[0]
+  const add = async (name, email, items) => {
+    const c = (await amy('db', { table: 'clients', op: 'insert', values: { firm_id: firm.id, name, email }, select: 'id' })).data[0]
+    for (const [position, [label, received_at]] of items.entries()) assert.equal((await amy('db', { table: 'checklist_items', op: 'insert', values: { firm_id: firm.id, client_id: c.id, label, position, received_at } })).status, 200)
+    return c.id
+  }
+  const now = new Date().toISOString()
+  const dana = await add('Dana', 'dana@example.com', [['W-2', null], ['ID', now], ['<1099>', null]])
+  await add('Done', 'done@example.com', [['W-2', now]])
+  await add('No email', null, [['W-2', null]])
+
+  assert.ok((await sendReminders()).skipped, 'off until email is set up')
+  Object.assign(process.env, { SMTP_URL: 'smtp://test', MAIL_FROM: 'ChaseList <a@example.com>', APP_URL: 'http://app.test' })
+  try {
+    fail = { code: 'ECONNECTION' }
+    await assert.rejects(sendReminders())
+    assert.equal((await GET(new Request('http://app.test/api/reminders'))).status, 500)
+    assert.deepEqual((await sql('select last_reminded_at, reminder_count from public.clients where id = $1', [dana])).rows[0], { last_reminded_at: null, reminder_count: 0 }, 'still due')
+    fail = null
+
+    await Promise.all([sendReminders(), sendReminders(), sendReminders()])
+    assert.equal(mails.length, 1, 'simultaneous runs send one email')
+    const [m] = mails
+    assert.deepEqual([m.to.address, m.replyTo.address, m.subject], ['dana@example.com', 'amy@example.com', '2 items left on your tax checklist'])
+    assert.match(m.text, /- W-2\n- <1099>\n/)
+    assert.match(m.html, /Weaver &amp; Co.*&lt;1099&gt;/s)
+    assert.deepEqual((await amy('db', { table: 'reminder_log', op: 'select', select: 'items, status' })).data, [{ items: 2, status: 'sent' }])
+
+    const age = (days) => sql('update public.clients set last_reminded_at = now() - make_interval(days => $2) where id = $1', [dana, days])
+    await age(6); await sendReminders()
+    assert.equal(mails.length, 1, 'not due yet')
+    await age(8)
+    await sql('update public.firms set reminders_enabled = false'); await sendReminders()
+    await sql('update public.firms set reminders_enabled = true, disabled_at = now()'); await sendReminders()
+    assert.equal(mails.length, 1, 'switched off or disabled')
+    await sql('update public.firms set disabled_at = null')
+    fail = { code: 'EENVELOPE', responseCode: 550 }
+    assert.deepEqual(await sendReminders(), { sent: 0, failed: 1 })
+    fail = null
+    await sendReminders()
+    assert.equal(mails.length, 1, 'a refused address waits')
+    await sql("update public.reminder_log set sent_at = now() - interval '1 day' where status = 'failed'")
+    process.env.CRON_SECRET = 's3cret'
+    const cron = (authorization) => GET(new Request('http://app.test/api/reminders', { headers: { authorization } }))
+    assert.equal((await cron('Bearer nope')).status, 403)
+    assert.equal(mails.length, 1)
+    assert.equal((await cron('Bearer s3cret')).status, 200)
+    assert.equal(mails.length, 2)
+  } finally { for (const k of ['SMTP_URL', 'MAIL_FROM', 'APP_URL', 'CRON_SECRET']) delete process.env[k] }
 })
