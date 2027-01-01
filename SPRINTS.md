@@ -61,17 +61,18 @@ Goal: a real account a preparer can sign up for, with an admin view of who signe
 - [x] Privacy page updated for accounts
 - [x] Applied migrations `accounts_firms_admin`, `reminder_schedule` and `tighten_function_grants` (Dec 21)
 - [x] Replaced Supabase Auth with ChaseList's own authentication (Dec 30)
-- [ ] Set `DATABASE_URL` in Vercel; optional `SMTP_URL`, `MAIL_FROM`, `APP_URL`
+- [x] Moved reminder emails into the app, over SMTP; nothing depends on Supabase (Jan 1)
+- [ ] Set `DATABASE_URL` in Vercel to a new Neon database; optional `SMTP_URL`, `MAIL_FROM`, `APP_URL`
 - [ ] Create the admin account at /setup right after deploy
 - [x] Deployed `send-reminders` and stored the Vault secret `chaselist_cron_secret` (tested: right secret runs, wrong secret gets 403)
-- [ ] Email: add `RESEND_API_KEY`, `REMINDER_FROM` and `REMINDERS_ENABLED=true` when email is ready
-- [ ] After merge: extract the auth and admin pieces into a reusable starter for PitchKit, Lost Plates and the other apps
+- [ ] Email: add `SMTP_URL` and `MAIL_FROM` when email is ready; that also turns reminders on
+- [x] After merge: extract the auth and admin pieces into a reusable starter for PitchKit, Lost Plates and the other apps
 
 Done when: a new preparer can sign up, confirm, add a client with a checklist, and Greg sees the registration with its channel in /admin/stats.
 
 ## Sprint 4: client upload link and billing (next)
 
-- Unique per-client link with no login; phone camera upload; files encrypted at rest in Supabase Storage; items check off on upload
+- Unique per-client link with no login; phone camera upload; files encrypted at rest in S3-compatible storage; items check off on upload
 - Reminder emails carry the upload link
 - Stripe subscriptions at $49 and $149; enforce 25 free checklists
 - Invite the founding list (`leads`) by email

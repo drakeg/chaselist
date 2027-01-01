@@ -16,7 +16,7 @@ const STORED = [
 
 const NOT_STORED = [
   'Your IP address, location, device or browser details',
-  'Cookies or cross-site tracking. Page counts come from Vercel Web Analytics, which is cookieless and only reports totals, and from one anonymous row per visit in our own database.',
+  'Tracking cookies or cross-site tracking. Signing in sets one cookie that keeps you signed in. Page counts come from Vercel Web Analytics, which uses no cookies and only reports totals, and from one anonymous row per visit in our own database.',
   'Anything you type that you don\'t save',
 ]
 
@@ -74,7 +74,7 @@ export default function Privacy() {
           <div className="wrap row">
             <div className="row__label">
               <h1 id="privacy-h">Privacy</h1>
-              <p className="small muted">Last updated December 19, 2026</p>
+              <p className="small muted">Last updated January 1, 2027</p>
             </div>
             <div className="row__body prose">
               <p>This page covers ChaseList accounts and the earlier founding list. We'll publish a full policy for client document uploads before that feature opens.</p>
@@ -90,7 +90,7 @@ export default function Privacy() {
               </ul>
 
               <h2>Who can see it</h2>
-              <p>Only the ChaseList team. Signups are kept in a Supabase database where the website can add rows but can't read them back. We don't sell, rent or share the list, and we don't add you to anyone else's mailing list.</p>
+              <p>You and the ChaseList team. Everything is kept in ChaseList's own database, and each firm can see only its own clients. We don't sell, rent or share the list, and we don't add you to anyone else's mailing list.</p>
 
               <h2 id="remove">Remove your email</h2>
               <p>Enter the address you signed up with and we'll delete it, with everything stored next to it, within 7 days.</p>

@@ -24,10 +24,8 @@ Follow the Mad Mallard Development Standards in https://github.com/drakeg/madmal
 - `server/`, `api/`: accounts, sessions, rate limits and data access, copied from [madmallard-auth-starter](https://github.com/drakeg/madmallard-auth-starter). Fix shared code there too.
 - `server.config.js`: the tables and functions a browser may reach
 - `db/migrations/`: schema, RLS and functions, applied once each on the first request after a deploy, so merging applies them. Never edit one that has shipped.
-- `db/convert-supabase.sql`, `db/tests/legacy/`: the one-time move off Supabase Auth, and the old schema it's tested against
-- `supabase/migrations/`: only the reminder schedule, which is already applied
-- `supabase/functions/send-reminders/`: the reminder Edge Function (Resend). `supabase/config.toml` turns off JWT checks for it; it checks `x-cron-secret` instead.
-- `supabase/queries/`: saved SQL for the dashboard
+- `jobs/reminders.js`: client reminder emails over SMTP. `api/reminders.js` runs it on Vercel's daily cron, `jobs/start.js` (`npm start`) runs it hourly.
+- `db/queries/`: saved SQL
 - `src/index.css`: design tokens at the top, then components
 
 ## Data and security rules
@@ -38,9 +36,9 @@ Follow the Mad Mallard Development Standards in https://github.com/drakeg/madmal
 - Writes use column-level grants. If you add a column users may edit, grant UPDATE on that column only.
 - Sign-up goes through `/api/auth/signup`; the `on_auth_user_created` trigger on `app_auth.users` creates the profile, the firm and a `registrations` row with UTM and headline variant. Don't write those rows from the browser.
 - First admin: `/setup` only works while no admin exists; the server checks under a lock. No setup token, by design.
-- Never commit a secret, and never prefix one with `VITE_`. Reminder function secrets live in the Supabase dashboard.
+- Never commit a secret, and never prefix one with `VITE_`. Secrets are environment variables on the server.
 - `leads` is the old founding list. Keep it read-only (admin view and CSV export). Anonymous INSERT on `page_views` and `removal_requests` stays as it is.
-- Reminders are off unless the function secrets `RESEND_API_KEY` and `REMINDERS_ENABLED=true` are set.
+- Reminders are off until `SMTP_URL`, `MAIL_FROM` and the site address are set. `/api/reminders` works without a secret, so it must only ever send what is already due, and never return counts or addresses. Keep the claim in the database ahead of the send.
 
 ## Design and copy
 
