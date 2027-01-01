@@ -13,8 +13,8 @@
     "test": "node --test --test-concurrency=1 \"server/**/*.test.js\""
   },
   "dependencies": {
-    "@fontsource/courier-prime": "^5.3.1",
-    "@fontsource/public-sans": "^5.3.1",
+    "@fontsource/courier-prime": "^6.0.0",
+    "@fontsource/public-sans": "^6.0.0",
     "@vercel/analytics": "^2.0.1",
     "bcryptjs": "^3.0.3",
     "nodemailer": "^11.4.1",
